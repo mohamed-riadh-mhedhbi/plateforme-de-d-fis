@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Course de Robots</title>
+<style>
+  table{border-collapse:collapse;margin:10px 0;}
+  td{width:36px;height:36px;border:1px solid #333;text-align:center;font-family:monospace;font-size:18px;}
+  .mur{background:#444;color:#fff;}
+  .robot{background:#2b6cb0;color:#fff;font-weight:bold;}
+  .arrivee{background:#2f855a;color:#fff;font-weight:bold;}
+</style>
+</head>
+<body>
+<h1>Course de Robots</h1>
+<p id="score-global"></p>
+
+<p>
+  <button id="demarrer">Réinitialiser</button>
+  <button id="solutionBtn">Voir solution</button>
+</p>
+
+<p id="consigne">Départ en (0,0) ['D'] vers l'arrivée ['A']. Mouvements : N (Nord), S (Sud), E (Est), W (Ouest).</p>
+<div id="grille"></div>
+
+<input id="saisie" type="text" placeholder="Ex : SSEEEESSSSEE">
+<button id="valider">Valider</button>
+
+<p id="resultat"></p>
+<p id="compteur"></p>
+<p id="solution"></p>
+
+<script src="score.js"></script>
+<script>var Module={onRuntimeInitialized:()=>init()};</script>
+<script src="jeu_grille.js"></script>
+<script>
+function init(){
+  const resetRobot=Module.cwrap('reset_robot',null,[]);
+  const getRobotL=Module.cwrap('get_robot_l','number',[]);
+  const getRobotC=Module.cwrap('get_robot_c','number',[]);
+  const getCase=Module.cwrap('get_case','number',['number','number']);
+  const getSolution=Module.cwrap('get_solution','string',[]);
+  const testerChemin=Module.cwrap('tester_chemin','number',['string']);
+  const scoreGrille=Module.cwrap('score_grille','number',['number']);
+
+  const LIGNES=6,COLONNES=7;
+  const grilleDiv=document.getElementById('grille');
+  const saisie=document.getElementById('saisie');
+  const resultat=document.getElementById('resultat');
+  const compteur=document.getElementById('compteur');
+  const solution=document.getElementById('solution');
+  const scoreGlobal=document.getElementById('score-global');
+  let nb=0,fini=false;
+
+  function majAffichageScore(total){
+    scoreGlobal.textContent="Score total : "+total+" pts";
+  }
+
+  majAffichageScore(ScoreTotal());
+
+  function afficherGrille(){
+    const rl=getRobotL();
+    const rc=getRobotC();
+    let html='<table>';
+    for(let l=0;l<LIGNES;l++){
+      html+='<tr>';
+      for(let c=0;c<COLONNES;c++){
+        const ch=String.fromCharCode(getCase(l,c));
+        let cls='',txt=ch;
+        if(ch==='#'){cls='mur';}
+        else if(ch==='A'){cls='arrivee';}
+        if(l===rl&&c===rc){cls='robot';txt='R';}
+        html+='<td class="'+cls+'">'+txt+'</td>';
+      }
+      html+='</tr>';
+    }
+    html+='</table>';
+    grilleDiv.innerHTML=html;
+  }
+
+  function nouvellePartie(){
+    resetRobot();
+    nb=0;
+    fini=false;
+    resultat.textContent="";
+    compteur.textContent="";
+    solution.textContent="";
+    saisie.value="";
+    afficherGrille();
+    saisie.focus();
+  }
+
+  function valider(){
+    if(fini){resultat.textContent="Partie terminée : cliquez sur Réinitialiser.";return;}
+    const seq=saisie.value.trim();
+    if(!seq){resultat.textContent="Entrée non valide : saisissez une suite de mouvements (N, S, E, W).";return;}
+    const r=testerChemin(seq);
+    nb++;
+    compteur.textContent="Essais : "+nb;
+    afficherGrille();
+    if(r===1){
+      const gain=scoreGrille(r);
+      const nouveauTotal=Points(gain);
+      majAffichageScore(nouveauTotal);
+      resultat.textContent="Bravo ! Arrivée atteinte en "+nb+" essai(s). +"+gain+" pts (Total : "+nouveauTotal+" pts).";
+      fini=true;
+    }else if(r===-1){
+      resultat.textContent="Perdu : le robot est sorti de la grille.";
+    }else if(r===-2){
+      resultat.textContent="Perdu : le robot a touche un mur ('#').";
+    }else if(r===-3){
+      resultat.textContent="Entrée non valide : utilisez uniquement N, S, E, W.";
+    }else{
+      resultat.textContent="Perdu : arrivée non atteinte (position : "+getRobotL()+", "+getRobotC()+").";
+    }
+    saisie.value="";
+    saisie.focus();
+  }
+
+  document.getElementById('demarrer').addEventListener('click',nouvellePartie);
+  document.getElementById('solutionBtn').addEventListener('click',()=>{
+    solution.textContent="Chemin le plus court : "+getSolution();
+  });
+  document.getElementById('valider').addEventListener('click',valider);
+  saisie.addEventListener('keydown',e=>{if(e.key==='Enter')valider();});
+  nouvellePartie();
+}
+</script>
+<p><a href="index.html">← Retour au menu</a></p>
+</body>
+</html>

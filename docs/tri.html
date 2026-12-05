@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Tri Ultime</title>
+<style>
+body{font-family:sans-serif;max-width:640px;margin:30px auto;text-align:center}
+#grille{display:flex;gap:6px;justify-content:center;margin:20px 0}
+.case{width:52px;height:52px;font-size:18px;border:2px solid #444;border-radius:8px;background:#f4f4f4;cursor:pointer}
+.case.sel{background:#ffd54f;border-color:#e65100}
+</style>
+</head>
+<body>
+<h1>Tri Ultime</h1>
+<p id="score-global"></p>
+<p>Niveau :
+  <select id="niveau">
+    <option value="1">1 : normal</option>
+    <option value="2">2 : impossible</option>
+  </select>
+  <button id="nouveau">Nouvelle partie</button>
+</p>
+<p id="consigne"></p>
+<div id="grille"></div>
+<p id="infos"></p>
+<p id="message"></p>
+
+<script src="score.js"></script>
+<script>var Module={onRuntimeInitialized:()=>init()};</script>
+<script src="tri.js"></script>
+<script>
+function init(){
+  const demarrer=Module.cwrap('tri_demarrer','number',['number','number']);
+  const valeur=Module.cwrap('tri_valeur','number',['number']);
+  const echanger=Module.cwrap('tri_echanger','number',['number','number']);
+  const nbEch=Module.cwrap('tri_nb_echanges','number',[]);
+  const score=Module.cwrap('tri_score','number',[]);
+
+  const niveau=document.getElementById('niveau');
+  const grille=document.getElementById('grille');
+  const infos=document.getElementById('infos');
+  const message=document.getElementById('message');
+  const consigne=document.getElementById('consigne');
+  const scoreGlobal=document.getElementById('score-global');
+  let sel=-1;
+  let partieCreditee=false;
+
+  function majAffichageScore(total){
+    scoreGlobal.textContent="Score total : "+total+" pts";
+  }
+
+  majAffichageScore(ScoreTotal());
+
+  function afficher(){
+    grille.innerHTML="";
+    for(let i=0;i<10;i++){
+      const b=document.createElement('button');
+      b.className='case'+(i===sel?' sel':'');
+      b.textContent=valeur(i);
+      b.addEventListener('click',()=>cliquer(i));
+      grille.appendChild(b);
+    }
+    infos.textContent="Échanges : "+nbEch();
+  }
+
+  function cliquer(i){
+    if(sel===-1){sel=i;afficher();return;}
+    const r=echanger(sel,i);
+    sel=-1;
+    afficher();
+    if(r===1){
+      const coups=nbEch();
+      let gain=0;
+      if(!partieCreditee){
+        partieCreditee=true;
+        gain=score();
+        const nouveauTotal=Points(gain);
+        majAffichageScore(nouveauTotal);
+        message.textContent="Bravo ! Trié en "+coups+" échange(s). +"+gain+" pts (Total : "+nouveauTotal+" pts).";
+      }else{
+        message.textContent="Bravo ! Trié en "+coups+" échange(s). Score : "+score();
+      }
+    }
+    else if(r===-1)message.textContent="Partie terminée : cliquez sur Nouvelle partie.";
+  }
+
+  function nouvellePartie(){
+    const d=demarrer(Number(niveau.value),Date.now()%1000000);
+    sel=-1;
+    partieCreditee=false;
+    message.textContent="";
+    consigne.textContent=d===1
+      ?"Triez les nombres en ordre croissant."
+      :"Rangez : pair, impair, pair, impair... Les pairs en ordre croissant, les impairs en ordre décroissant. S'il manque des pairs ou des impairs, les restants vont à la fin.";
+    afficher();
+  }
+
+  document.getElementById('nouveau').addEventListener('click',nouvellePartie);
+  nouvellePartie();
+}
+</script>
+</body>
+<p><a href="index.html">← Retour au menu</a></p>
+</html>

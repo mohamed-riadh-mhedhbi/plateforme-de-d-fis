@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Le Compte est Bon</title>
+<style>
+body{font-family:sans-serif;max-width:680px;margin:30px auto;text-align:center}
+input,select{font-size:17px;padding:6px;margin:4px}
+button{font-size:16px;padding:7px 14px;cursor:pointer;margin:4px}
+#message{font-size:20px;font-weight:bold;min-height:28px}
+#liste{font-size:18px;font-weight:bold;color:#222;word-wrap:break-word}
+</style>
+</head>
+<body>
+<p><a href="index.html">← Retour au menu</a></p>
+<h1>Le Compte est Bon</h1>
+<p id="score-global"></p>
+<p>Cible à atteindre : <strong id="cible">-</strong></p>
+<p>Nombres disponibles :</p>
+<p id="liste">-</p>
+
+<div>
+  <input id="n1" type="number" placeholder="Nombre 1">
+  <select id="op">
+    <option value="+">+</option>
+    <option value="-">-</option>
+    <option value="*">*</option>
+    <option value="/">/</option>
+  </select>
+  <input id="n2" type="number" placeholder="Nombre 2">
+  <button id="valider">Calculer</button>
+  <button id="nouveau">Nouvelle partie</button>
+</div>
+
+<p id="message"></p>
+
+<script src="score.js"></script>
+<script>
+var Module = {
+  onRuntimeInitialized: () => init()
+};
+</script>
+<script src="compte.js"></script>
+<script>
+function init() {
+  const initJeu = Module.cwrap('init_jeu', null, ['number']);
+  const getCible = Module.cwrap('get_cible', 'number', []);
+  const getNbrAct = Module.cwrap('get_nbr_act', 'number', []);
+  const getNombre = Module.cwrap('get_nombre', 'number', ['number']);
+  const estGagne = Module.cwrap('est_gagne', 'number', []);
+  const jouerCoup = Module.cwrap('jouer_coup', 'number', ['number', 'number', 'number']);
+  const scoreCompte = Module.cwrap('score_compte', 'number', ['number']);
+
+  const cibleEl = document.getElementById('cible');
+  const listeEl = document.getElementById('liste');
+  const msgEl = document.getElementById('message');
+  const n1El = document.getElementById('n1');
+  const n2El = document.getElementById('n2');
+  const opEl = document.getElementById('op');
+  const scoreGlobal = document.getElementById('score-global');
+
+  let nbCoups = 0;
+  let partieCreditee = false;
+
+  function majAffichageScore(total) {
+    scoreGlobal.textContent = "Score total : " + total + " pts";
+  }
+
+  majAffichageScore(ScoreTotal());
+
+  function rafraichir() {
+    cibleEl.textContent = getCible();
+    const total = getNbrAct();
+    const vals = [];
+    for (let i = 0; i < total; i++) {
+      vals.push(getNombre(i));
+    }
+    listeEl.textContent = vals.join('  |  ');
+
+    if (estGagne() && !partieCreditee) {
+      partieCreditee = true;
+      const gain = scoreCompte(nbCoups);
+      const nouveauTotal = Points(gain);
+      majAffichageScore(nouveauTotal);
+      msgEl.textContent = "Bravo ! La cible est atteinte en " + nbCoups + " coup(s). +" + gain + " pts (Total : " + nouveauTotal + " pts).";
+    }
+  }
+
+  function valider() {
+    const a = parseInt(n1El.value, 10);
+    const b = parseInt(n2El.value, 10);
+    const codeOp = opEl.value.charCodeAt(0);
+
+    if (isNaN(a) || isNaN(b)) {
+      msgEl.textContent = "Entrez deux entiers valides.";
+      return;
+    }
+
+    const res = jouerCoup(a, b, codeOp);
+    if (res === -1) msgEl.textContent = "Nombre indisponible dans la liste.";
+    else if (res === -2) msgEl.textContent = "Division impossible (zéro ou reste non nul).";
+    else if (res === -3) msgEl.textContent = "Opérateur invalide.";
+    else if (res === -4) msgEl.textContent = "Capacité maximale atteinte.";
+    else {
+      nbCoups++;
+      msgEl.textContent = "Résultat ajouté : " + res;
+    }
+
+    n1El.value = "";
+    n2El.value = "";
+    n1El.focus();
+    rafraichir();
+  }
+
+  function nouvellePartie() {
+    initJeu((Date.now() >>> 0) % 1000000007);
+    nbCoups = 0;
+    partieCreditee = false;
+    msgEl.textContent = "";
+    n1El.value = "";
+    n2El.value = "";
+    rafraichir();
+  }
+
+  document.getElementById('valider').addEventListener('click', valider);
+  document.getElementById('nouveau').addEventListener('click', nouvellePartie);
+  n2El.addEventListener('keydown', e => { if (e.key === 'Enter') valider(); });
+
+  nouvellePartie();
+}
+</script>
+</body>
+</html>

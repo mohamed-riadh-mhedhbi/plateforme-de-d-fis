@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Mastermind</title>
+</head>
+<body>
+<h1>Mastermind</h1>
+<p id="score-global"></p>
+
+<p>Niveau :
+  <select id="niveau">
+    <option value="1">1 : facile (3 chiffres)</option>
+    <option value="2">2 : moyen (4 chiffres)</option>
+    <option value="3">3 : difficile (5 chiffres)</option>
+  </select>
+  <button id="demarrer">Nouvelle partie</button>
+</p>
+
+<p id="consigne"></p>
+<input id="saisie" type="number" min="0" placeholder="Votre essai">
+<button id="valider">Valider</button>
+
+<p id="resultat"></p>
+<p id="compteur"></p>
+
+<script src="score.js"></script>
+<script>var Module={onRuntimeInitialized:()=>init()};</script>
+<script src="mastermind.js"></script>
+<script>
+function init(){
+  const demarrer=Module.cwrap('demarrer','number',['number']);
+  const essai=Module.cwrap('essai','number',['number']);
+  const scoreMastermind=Module.cwrap('score_mastermind','number',['number','number']);
+
+  const niveau=document.getElementById('niveau');
+  const saisie=document.getElementById('saisie');
+  const consigne=document.getElementById('consigne');
+  const resultat=document.getElementById('resultat');
+  const compteur=document.getElementById('compteur');
+  const scoreGlobal=document.getElementById('score-global');
+  let longueur=0,nb=0,fini=false;
+
+  function majAffichageScore(total){
+    scoreGlobal.textContent="Score total : "+total+" pts";
+  }
+
+  majAffichageScore(ScoreTotal());
+
+  function nouvellePartie(){
+    longueur=demarrer(Number(niveau.value));
+    nb=0;
+    fini=false;
+    resultat.textContent="";
+    compteur.textContent="";
+    saisie.value="";
+    consigne.textContent="Devinez le nombre secret de "+longueur+" chiffres.";
+    saisie.focus();
+  }
+
+  function valider(){
+    if(fini){resultat.textContent="Partie terminée : cliquez sur Nouvelle partie.";return;}
+    const guess=parseInt(saisie.value,10);
+    const r=isNaN(guess)?-1:essai(guess);
+    if(r===-1){resultat.textContent="Entrée non valide : entrez un entier de "+longueur+" chiffres au plus.";return;}
+    nb++;
+    const exacts=Math.floor(r/10);
+    const non=r%10;
+    compteur.textContent="Essais : "+nb;
+    if(exacts===longueur){
+      const gain=scoreMastermind(nb,Number(niveau.value));
+      const nouveauTotal=Points(gain);
+      majAffichageScore(nouveauTotal);
+      resultat.textContent="Bravo ! Trouvé en "+nb+" essai(s). +"+gain+" pts (Total : "+nouveauTotal+" pts).";
+      fini=true;
+    }else{
+      resultat.textContent="Vous avez "+exacts+" chiffre(s) exact(s) et "+non+" chiffre(s) à une position non exacte.";
+    }
+    saisie.value="";
+    saisie.focus();
+  }
+
+  document.getElementById('demarrer').addEventListener('click',nouvellePartie);
+  document.getElementById('valider').addEventListener('click',valider);
+  saisie.addEventListener('keydown',e=>{if(e.key==='Enter')valider();});
+  nouvellePartie();
+}
+</script>
+<p><a href="index.html">← Retour au menu</a></p>
+</body>
+</html>

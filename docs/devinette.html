@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Devine le nombre</title>
+<style>
+body{font-family:sans-serif;max-width:640px;margin:30px auto;text-align:center}
+input{font-size:18px;width:120px;padding:6px;text-align:center}
+button{font-size:16px;padding:7px 14px;cursor:pointer}
+#message{font-size:20px;font-weight:bold;min-height:28px}
+#historique{color:#555;word-wrap:break-word}
+</style>
+</head>
+<body>
+<p><a href="index.html">← Retour au menu</a></p>
+<h1>Devine le nombre</h1>
+<p id="score-global"></p>
+<p>Trouvez le nombre secret entre 1 et 1000.</p>
+
+<input id="saisie" type="number" min="1" max="1000" placeholder="1 à 1000">
+<button id="proposer">Proposer</button>
+<button id="nouveau">Nouvelle partie</button>
+
+<p id="message"></p>
+<p id="compteur"></p>
+<p>Historique (ordre croissant) :</p>
+<p id="historique"></p>
+
+<script src="score.js"></script>
+<script>
+var Module = {
+  onRuntimeInitialized: () => init()
+};
+</script>
+<script src="devinette.js"></script>
+<script>
+function init(){
+  const demarrer = Module.cwrap('dv_demarrer', 'number', ['number']);
+  const essai = Module.cwrap('dv_essai', 'number', ['number']);
+  const nbEssais = Module.cwrap('dv_nb_essais', 'number', []);
+  const historique = Module.cwrap('dv_historique', 'number', ['number']);
+  const scoreDevinette = Module.cwrap('score_devinette', 'number', ['number']);
+
+  const saisie = document.getElementById('saisie');
+  const message = document.getElementById('message');
+  const compteur = document.getElementById('compteur');
+  const hist = document.getElementById('historique');
+  const scoreGlobal = document.getElementById('score-global');
+  let fini = false;
+
+  function majAffichageScore(total){
+    scoreGlobal.textContent = "Score total : " + total + " pts";
+  }
+
+  majAffichageScore(ScoreTotal());
+
+  function afficherHistorique(){
+    const n = nbEssais();
+    const liste = [];
+    for (let i = 0; i < n; i++) liste.push(historique(i));
+    hist.textContent = liste.join(' ');
+    compteur.textContent = "Tentatives : " + n;
+  }
+
+  function proposer(){
+    if (fini) {
+      message.textContent = "Partie terminée : cliquez sur Nouvelle partie.";
+      return;
+    }
+    const p = parseInt(saisie.value, 10);
+    const r = isNaN(p) ? -1 : essai(p);
+    if (r === -1) message.textContent = "Entrez un entier entre 1 et 1000.";
+    else if (r === -2) message.textContent = "Vous avez déjà proposé ce nombre !";
+    else {
+      afficherHistorique();
+      if (r === 0) message.textContent = "Trop petit !";
+      else if (r === 1) message.textContent = "Trop grand !";
+      else {
+        const tentatives = nbEssais();
+        const gain = scoreDevinette(tentatives);
+        const nouveauTotal = Points(gain);
+        majAffichageScore(nouveauTotal);
+        message.textContent = "Bravo ! Trouvé en " + tentatives + " tentative(s). +" + gain + " pts (Total : " + nouveauTotal + " pts).";
+        fini = true;
+      }
+    }
+    saisie.value = "";
+    saisie.focus();
+  }
+
+  function nouvellePartie(){
+    demarrer(Date.now() % 1000000);
+    fini = false;
+    message.textContent = "";
+    compteur.textContent = "";
+    hist.textContent = "";
+    saisie.value = "";
+    saisie.focus();
+  }
+
+  document.getElementById('proposer').addEventListener('click', proposer);
+  document.getElementById('nouveau').addEventListener('click', nouvellePartie);
+  saisie.addEventListener('keydown', e => { if (e.key === 'Enter') proposer(); });
+  nouvellePartie();
+}
+</script>
+</body>
+</html>
