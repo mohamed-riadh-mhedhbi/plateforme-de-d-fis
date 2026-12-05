@@ -50,18 +50,22 @@ Chaque jeu est compilé séparément : il a son propre .js et son propre .wasm.
 score.js additionne les points de chaque victoire et les stocke dans le localStorage du navigateur, ce qui permet de garder le score total d'une page à l'autre.
 
 ## Compilation
-'''
+
+```
 emcc src/devinette.c  -O2 -o docs/devinette.js  -sEXPORTED_RUNTIME_METHODS=cwrap
 emcc src/mastermind.c -O2 -o docs/mastermind.js -sEXPORTED_RUNTIME_METHODS=cwrap
 emcc src/jeu_grille.c -O2 -o docs/jeu_grille.js -sEXPORTED_RUNTIME_METHODS=cwrap
 emcc src/tri.c        -O2 -o docs/tri.js        -sEXPORTED_RUNTIME_METHODS=cwrap
 emcc src/compte.c     -O2 -o docs/compte.js     -sEXPORTED_RUNTIME_METHODS=cwrap
-'''
-##Lancer la plateforme locale
-'''
+```
+
+## Lancer la plateforme en local
+
+```
 python3 -m http.server 8000 --directory docs
-'''
-http://127.0.0.1:8000/ pour ouvrir dans le navigateur 
+```
+
+Puis ouvrir http://127.0.0.1:8000/ dans le navigateur.
 
 
 
