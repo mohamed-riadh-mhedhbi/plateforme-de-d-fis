@@ -21,9 +21,9 @@ Trouver le chemin le plus court dans un labyrinthe
 #### Structure de données:
 Matrice 2D 
 ### Tri Ultime
-####Principe:
+#### Principe:
 Trier un tableau avec des contraintes spécifiques: niveau 1 tri croissant , niveau 2 tri avec une contrainte (pair/impair/pair... avec les airs sont triés un trie croissant et les impaires sont triées un tri décroissant)
-####Structure de données:
+#### Structure de données:
 Pile et File avec liste chainée
 
 ### Deviner le nombre 
@@ -40,7 +40,7 @@ Mastermind : 1 facile (3 chiffres), 2 moyen (4 chiffres), 3 difficile (5 chiffre
 Tri : 1 normal (ordre croissant), 2 impossible (pairs croissants et impairs décroissants en alternance).
 
 ### Tache 2:
-Une autre jeu Deviner le nombre 
+Un autre jeu Deviner le nombre 
 
 
 ## Fonctionnement 
