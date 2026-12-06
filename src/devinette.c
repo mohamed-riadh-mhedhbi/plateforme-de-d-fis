@@ -98,7 +98,14 @@ EXPORT int score_devinette(int nbr_essai)
         return 0;
     }
     int pts=110-(nbr_essai*10);
-    return pts<10?10:pts;
+    if(pts<10)
+    {
+        return 10;
+    }
+    else
+    {
+        return pts;
+    }
 }
 
 EXPORT int dv_demarrer(int graine)

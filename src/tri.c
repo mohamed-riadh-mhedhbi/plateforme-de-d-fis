@@ -1,20 +1,21 @@
+
 #include<stdio.h>
 #include<stdlib.h>
 #include<time.h>
-
+ 
 #ifdef __EMSCRIPTEN__
 #include<emscripten.h>
 #define EXPORT EMSCRIPTEN_KEEPALIVE
 #else
 #define EXPORT
 #endif
-
+ 
 typedef struct element
 {
     int val;
     struct element *suivant;
 }element;
-
+ 
 element* ajouterDebut(element* liste,int valeur)
 {
     element* nouveau=malloc(sizeof(element));
@@ -22,7 +23,7 @@ element* ajouterDebut(element* liste,int valeur)
     nouveau->suivant=liste;
     return nouveau;
 }
-
+ 
 element* ajouterFin(element* liste,int valeur)
 {
     element* nouveau=malloc(sizeof(element));
@@ -43,31 +44,34 @@ element* ajouterFin(element* liste,int valeur)
         return liste;
     }
 }
-
-int is_empty(element* liste)
+ 
+typedef element* stack;
+typedef element* queue;
+ 
+int pile_is_empty(stack s)
 {
-    return liste==NULL;
+    return s==NULL;
 }
-
-int size(element* liste)
+ 
+int pile_size(stack s)
 {
     int n=0;
-    while(liste!=NULL)
+    while(s!=NULL)
     {
         n++;
-        liste=liste->suivant;
+        s=s->suivant;
     }
     return n;
 }
-
-void push(element** s,int v)
+ 
+void pile_push(stack* s,int v)
 {
     *s=ajouterDebut(*s,v);
 }
-
-int pop(element** s)
+ 
+int pile_pop(stack* s)
 {
-    if(is_empty(*s))
+    if(pile_is_empty(*s))
     {
         printf("Erreur : la pile est vide.\n");
         return -1;
@@ -78,25 +82,41 @@ int pop(element** s)
     free(tempo);
     return v;
 }
-
-int top(element* s)
+ 
+int pile_top(stack s)
 {
-    if(is_empty(s))
+    if(pile_is_empty(s))
     {
         printf("Erreur : la pile est vide.\n");
         return -1;
     }
     return s->val;
 }
-
-void send(element** q,int v)
+ 
+int file_is_empty(queue q)
+{
+    return q==NULL;
+}
+ 
+int file_size(queue q)
+{
+    int n=0;
+    while(q!=NULL)
+    {
+        n++;
+        q=q->suivant;
+    }
+    return n;
+}
+ 
+void file_send(queue* q,int v)
 {
     *q=ajouterFin(*q,v);
 }
-
-int receive(element** q)
+ 
+int file_receive(queue* q)
 {
-    if(is_empty(*q))
+    if(file_is_empty(*q))
     {
         printf("Erreur : la file est vide.\n");
         return -1;
@@ -107,17 +127,17 @@ int receive(element** q)
     free(tempo);
     return v;
 }
-
-int front(element* q)
+ 
+int file_front(queue q)
 {
-    if(is_empty(q))
+    if(file_is_empty(q))
     {
         printf("Erreur : la file est vide.\n");
         return -1;
     }
     return q->val;
 }
-
+ 
 int score_tri(int nbr_essai,int niveau)
 {
     if(nbr_essai<=0)
@@ -135,11 +155,11 @@ int score_tri(int nbr_essai,int niveau)
     }
     return score/nbr_essai;
 }
-
+ 
 static int tab[10];
 static int niveau=0;
 static int nb_echanges=0;
-
+ 
 EXPORT int choisir_difficultes(int n)
 {
     if(n!=1&&n!=2)
@@ -151,7 +171,7 @@ EXPORT int choisir_difficultes(int n)
         return n;
     }
 }
-
+ 
 void tri_bulle(int T[],int n)
 {
     for(int i=0;i<n-1;i++)
@@ -167,15 +187,15 @@ void tri_bulle(int T[],int n)
         }
     }
 }
-
+ 
 void tri_specifique(int tf[],int t[],int n)
 {
     int tab_p[n];
     int tab_i[n];
     int comp_p=0;
     int comp_i=0;
-    element* p=NULL;
-    element* f=NULL;
+    stack p=NULL;
+    queue f=NULL;
     for(int k=0;k<n;k++)
     {
         if(t[k]%2==0)
@@ -193,35 +213,35 @@ void tri_specifique(int tf[],int t[],int n)
     tri_bulle(tab_i,comp_i);
     for(int l=0;l<comp_p;l++)
     {
-        send(&f,tab_p[l]);
+        file_send(&f,tab_p[l]);
     }
     for(int s=0;s<comp_i;s++)
     {
-        push(&p,tab_i[s]);
+        pile_push(&p,tab_i[s]);
     }
     int g=0;
     while(g<n)
     {
-        if(is_empty(p))
+        if(pile_is_empty(p))
         {
-            tf[g]=receive(&f);
+            tf[g]=file_receive(&f);
         }
-        else if(is_empty(f))
+        else if(file_is_empty(f))
         {
-            tf[g]=pop(&p);
+            tf[g]=pile_pop(&p);
         }
         else if(g%2==0)
         {
-            tf[g]=receive(&f);
+            tf[g]=file_receive(&f);
         }
         else
         {
-            tf[g]=pop(&p);
+            tf[g]=pile_pop(&p);
         }
         g++;
     }
 }
-
+ 
 int tabs_egaux(int t[],int v[],int n)
 {
     int test=1;
@@ -236,7 +256,7 @@ int tabs_egaux(int t[],int v[],int n)
     }
     return test;
 }
-
+ 
 EXPORT int demarrer2(int niveau,int t[])
 {
     int d=choisir_difficultes(niveau);
@@ -252,7 +272,7 @@ EXPORT int demarrer2(int niveau,int t[])
     }
     return d;
 }
-
+ 
 EXPORT int essai(int t[],int pos1,int pos2)
 {
     if(pos1>=10||pos1<0||pos2>=10||pos2<0)
@@ -265,10 +285,10 @@ EXPORT int essai(int t[],int pos1,int pos2)
     t[pos2]=x;
     return 1;
 }
-
+ 
 static int ref[10];
 static int fini=1;
-
+ 
 EXPORT int tri_demarrer(int niv,int graine)
 {
     int d=choisir_difficultes(niv);
@@ -307,7 +327,7 @@ EXPORT int tri_demarrer(int niv,int graine)
     fini=0;
     return d;
 }
-
+ 
 EXPORT int tri_valeur(int i)
 {
     if(i<0||i>=10)
@@ -316,7 +336,7 @@ EXPORT int tri_valeur(int i)
     }
     return tab[i];
 }
-
+ 
 EXPORT int tri_echanger(int i,int j)
 {
     if(fini||i<0||i>=10||j<0||j>=10)
@@ -334,17 +354,24 @@ EXPORT int tri_echanger(int i,int j)
     }
     return 0;
 }
-
+ 
 EXPORT int tri_nb_echanges(void)
 {
     return nb_echanges;
 }
-
+ 
 EXPORT int tri_score(void)
 {
-    return nb_echanges>0?500/nb_echanges:0;
+    if(nb_echanges>0)
+    {
+        return 500/nb_echanges;
+    }
+    else
+    {
+        return 0;
+    }
 }
-
+ 
 #ifndef __EMSCRIPTEN__
 static int lire_difficultes(void)
 {
@@ -367,7 +394,7 @@ static int lire_difficultes(void)
         while((clear=getchar())!='\n'&&clear!=EOF);
     }
 }
-
+ 
 static void afficher(int t[],int n)
 {
     for(int i=0;i<n;i++)
@@ -376,7 +403,7 @@ static void afficher(int t[],int n)
     }
     printf("\n");
 }
-
+ 
 int main(void)
 {
     srand(time(NULL));
